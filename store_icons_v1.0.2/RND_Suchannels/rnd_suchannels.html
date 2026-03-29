@@ -1,0 +1,139 @@
+<html>
+<head>
+	<title>[SU]Ch</title>
+	<link rel="stylesheet" href="css/rnd_suchannels.css" type="text/css" />
+</head>
+<body>
+	<form name="channels">
+		<!-- 语义标签 -->
+		<div class="form-row">
+			<input type="checkbox" id="tag_a" checked="checked">
+			<label for="tag_a">A 建筑</label>
+		</div>
+		<div class="form-row">
+			<input type="checkbox" id="tag_b">
+			<label for="tag_b">B 室内</label>
+		</div>
+		<div class="form-row">
+			<input type="checkbox" id="tag_c">
+			<label for="tag_c">C 景观</label>
+		</div>
+		<button type="button" class="btn" id="btn_tags" onclick="doCreateTags()">STEP1 生成标签</button>
+
+		<hr>
+
+		<!-- 渲染通道 -->
+		<div class="form-row">
+			<input type="checkbox" id="colorline" checked="checked">
+			<label for="colorline">ColorLine</label>
+		</div>
+
+		<div class="section-toggle" onclick="toggleMore()">
+			<span id="more_arrow">&#9654;</span> 更多通道
+		</div>
+		<div id="more_channels" style="display:none;">
+			<div class="form-row">
+				<input type="checkbox" id="colorbylayer">
+				<label for="colorbylayer">Color by Layer</label>
+			</div>
+			<div class="form-row">
+				<input type="checkbox" id="line">
+				<label for="line">Line</label>
+			</div>
+			<div class="form-row">
+				<input type="checkbox" id="normal">
+				<label for="normal">Normal</label>
+			</div>
+			<div class="form-row">
+				<input type="checkbox" id="zdepth">
+				<label for="zdepth">Zdepth</label>
+			</div>
+
+			<div class="sub-label">max(m):
+				<input type="text" id="zdepth_max" value="50" maxlength="5" size="3" onchange="updateSliders()" />
+			</div>
+			<div class="sub-label">start(m): <span id="zdepth_start_label">0</span></div>
+			<input type="range" id="zdepth_start_slider" min="0" max="50" value="0" step="1" oninput="syncFromSlider('start')" />
+			<input type="hidden" id="zdepth_start" value="0" />
+
+			<div class="sub-label">end(m): <span id="zdepth_end_label">auto</span></div>
+			<input type="range" id="zdepth_end_slider" min="0" max="50" value="50" step="1" oninput="syncFromSlider('end')" />
+			<input type="hidden" id="zdepth_end" value="auto" />
+		</div>
+
+		<button type="button" class="btn" id="btn_create" onclick="doCreate()">STEP2 生成通道</button>
+
+		<hr>
+
+		<button type="button" class="btn" onclick="doExport()">STEP3 导出通道</button>
+	</form>
+
+	<script>
+	function toggleMore() {
+		var el = document.getElementById('more_channels');
+		var arrow = document.getElementById('more_arrow');
+		if (el.style.display === 'none') {
+			el.style.display = 'block';
+			arrow.innerHTML = '&#9660;';
+		} else {
+			el.style.display = 'none';
+			arrow.innerHTML = '&#9654;';
+		}
+	}
+
+	function syncFromSlider(which) {
+		var max = parseInt(document.getElementById('zdepth_max').value) || 50;
+		var slider = document.getElementById('zdepth_' + which + '_slider');
+		var hidden = document.getElementById('zdepth_' + which);
+		var label = document.getElementById('zdepth_' + which + '_label');
+		var val = parseInt(slider.value);
+		if (which === 'end' && val >= max) {
+			hidden.value = 'auto';
+			label.innerHTML = 'auto';
+		} else {
+			hidden.value = val;
+			label.innerHTML = val;
+		}
+	}
+
+	function updateSliders() {
+		var max = parseInt(document.getElementById('zdepth_max').value) || 50;
+		var startSlider = document.getElementById('zdepth_start_slider');
+		var endSlider = document.getElementById('zdepth_end_slider');
+		startSlider.max = max;
+		endSlider.max = max;
+		if (parseInt(startSlider.value) > max) startSlider.value = max;
+		if (parseInt(endSlider.value) > max) endSlider.value = max;
+		syncFromSlider('start');
+		syncFromSlider('end');
+	}
+
+	function doCreateTags() {
+		var data = JSON.stringify({
+			tag_a: document.getElementById('tag_a').checked,
+			tag_b: document.getElementById('tag_b').checked,
+			tag_c: document.getElementById('tag_c').checked
+		});
+		sketchup.create_tags(data);
+	}
+
+	function doCreate() {
+		var data = JSON.stringify({
+			colorbylayer: document.getElementById('colorbylayer').checked,
+			colorline: document.getElementById('colorline').checked,
+			line: document.getElementById('line').checked,
+			normal: document.getElementById('normal').checked,
+			zdepth: document.getElementById('zdepth').checked,
+			zdepth_start: document.getElementById('zdepth_start').value,
+			zdepth_end: document.getElementById('zdepth_end').value
+		});
+		sketchup.do_create(data);
+	}
+
+	function doExport() {
+		sketchup.do_export('{}');
+	}
+
+</script>
+</body>
+</html>

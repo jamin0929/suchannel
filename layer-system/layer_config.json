@@ -1,0 +1,47 @@
+{
+  "meta": {
+    "name": "SUchannel 语义图层标准 v1.0",
+    "description": "室内设计/景观设计通用图层颜色体系",
+    "author": "SUchannel",
+    "date": "2026-03-18"
+  },
+  "base": {
+    "description": "通用基础层 - 每个项目必有",
+    "tags": [
+      { "name": "STRUCT_wall",    "label": "墙体",       "color": [168, 168, 168], "hex": "#A8A8A8", "prompt_en": "wall",          "prompt_zh": "墙体" },
+      { "name": "STRUCT_floor",   "label": "地面",       "color": [128, 128, 128], "hex": "#808080", "prompt_en": "floor, ground", "prompt_zh": "地面" },
+      { "name": "STRUCT_ceiling", "label": "顶面",       "color": [200, 200, 200], "hex": "#C8C8C8", "prompt_en": "ceiling",       "prompt_zh": "天花板/顶面" },
+      { "name": "STRUCT_opening", "label": "门窗",       "color": [100, 149, 237], "hex": "#6495ED", "prompt_en": "door, window, opening", "prompt_zh": "门窗" },
+      { "name": "STRUCT_stair",   "label": "楼梯台阶",   "color": [144, 144, 144], "hex": "#909090", "prompt_en": "staircase, steps",      "prompt_zh": "楼梯/台阶" },
+      { "name": "VEG_tree",       "label": "乔木",       "color": [34,  139, 34 ], "hex": "#228B22", "prompt_en": "tree",          "prompt_zh": "乔木/大树" },
+      { "name": "VEG_shrub",      "label": "灌木地被",   "color": [107, 142, 35 ], "hex": "#6B8E23", "prompt_en": "shrub, bush, ground cover", "prompt_zh": "灌木/地被" },
+      { "name": "LIGHT",          "label": "灯光照明",   "color": [255, 215, 0  ], "hex": "#FFD700", "prompt_en": "lighting, light fixture",  "prompt_zh": "灯光/照明" },
+      { "name": "PEOPLE",         "label": "人物",       "color": [255, 140, 0  ], "hex": "#FF8C00", "prompt_en": "people, person, figure",   "prompt_zh": "人物" },
+      { "name": "ENTOURAGE",      "label": "配景",       "color": [210, 105, 30 ], "hex": "#D2691E", "prompt_en": "entourage, accessory",     "prompt_zh": "配景/摆件" },
+      { "name": "CONTEXT",        "label": "场地环境",   "color": [176, 196, 222], "hex": "#B0C4DE", "prompt_en": "surrounding context, environment", "prompt_zh": "周边环境" }
+    ]
+  },
+  "interior": {
+    "description": "室内设计扩展层",
+    "tags": [
+      { "name": "INT_furniture",  "label": "家具",       "color": [160, 82,  45 ], "hex": "#A0522D", "prompt_en": "furniture, sofa, table, chair", "prompt_zh": "家具" },
+      { "name": "INT_fixture",    "label": "洁具厨具",   "color": [70,  130, 180], "hex": "#4682B4", "prompt_en": "fixture, sink, toilet, bathtub", "prompt_zh": "洁具/厨具" },
+      { "name": "INT_cabinet",    "label": "柜体",       "color": [139, 90,  43 ], "hex": "#8B5A2B", "prompt_en": "cabinet, wardrobe, shelf",      "prompt_zh": "柜体/收纳" },
+      { "name": "INT_deco",       "label": "装饰品",     "color": [199, 21,  133], "hex": "#C71585", "prompt_en": "decoration, art, ornament",     "prompt_zh": "装饰品" },
+      { "name": "INT_curtain",    "label": "窗帘软饰",   "color": [186, 85,  211], "hex": "#BA55D3", "prompt_en": "curtain, drape, textile",       "prompt_zh": "窗帘/软饰" },
+      { "name": "INT_appliance",  "label": "电器",       "color": [95,  158, 160], "hex": "#5F9EA0", "prompt_en": "appliance, TV, air conditioner","prompt_zh": "电器设备" }
+    ]
+  },
+  "landscape": {
+    "description": "景观设计扩展层",
+    "tags": [
+      { "name": "LA_hardscape",   "label": "铺装硬景",   "color": [188, 143, 143], "hex": "#BC8F8F", "prompt_en": "paving, hardscape, plaza",      "prompt_zh": "铺装/硬景" },
+      { "name": "LA_water",       "label": "水体",       "color": [0,   191, 255], "hex": "#00BFFF", "prompt_en": "water, pool, fountain, pond",   "prompt_zh": "水体/水景" },
+      { "name": "LA_terrain",     "label": "地形",       "color": [154, 205, 50 ], "hex": "#9ACD32", "prompt_en": "terrain, slope, hill",          "prompt_zh": "地形" },
+      { "name": "LA_fence",       "label": "围栏",       "color": [119, 136, 153], "hex": "#778899", "prompt_en": "fence, railing, barrier",       "prompt_zh": "围栏/栏杆" },
+      { "name": "LA_pathway",     "label": "园路",       "color": [210, 180, 140], "hex": "#D2B48C", "prompt_en": "pathway, garden path, walkway", "prompt_zh": "园路/步道" },
+      { "name": "LA_structure",   "label": "构筑物",     "color": [112, 128, 144], "hex": "#708090", "prompt_en": "pavilion, pergola, gazebo",     "prompt_zh": "亭/廊/花架" },
+      { "name": "LA_flower",      "label": "花卉",       "color": [255, 105, 180], "hex": "#FF69B4", "prompt_en": "flower, flowerbed, blossom",    "prompt_zh": "花卉/花坛" }
+    ]
+  }
+}

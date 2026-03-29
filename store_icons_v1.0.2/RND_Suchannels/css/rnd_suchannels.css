@@ -1,0 +1,116 @@
+body {
+	color: #444;
+	font-family: "Segoe UI", sans-serif;
+	font-size: 13px;
+	background-color: #f1f1f1;
+	padding: 12px;
+	overflow: hidden;
+	border: 0;
+	margin: 0;
+}
+
+label {
+	cursor: pointer;
+	user-select: none;
+}
+
+/* form rows */
+.form-row {
+	margin-bottom: 6px;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.form-row label {
+	flex: 1;
+}
+
+/* right-aligned label + control rows (export panel) */
+.field-row {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	margin-bottom: 6px;
+	gap: 8px;
+}
+
+.field-row .field-label {
+	text-align: right;
+	color: #666;
+}
+
+hr {
+	border: 0;
+	border-top: 1px solid #ccc;
+	margin: 8px 0;
+}
+
+/* buttons */
+.btn {
+	display: block;
+	width: 120px;
+	height: 32px;
+	margin: 8px 0;
+	padding: 0;
+	border: 1px solid #bbb;
+	border-radius: 4px;
+	background: #fff;
+	color: #444;
+	font-size: 13px;
+	cursor: pointer;
+}
+
+.btn:hover {
+	background: #e8e8e8;
+	border-color: #999;
+}
+
+.btn:active {
+	background: #ddd;
+}
+
+/* inputs */
+input[type="text"], select {
+	border: 1px solid #bbb;
+	border-radius: 3px;
+	padding: 3px 6px;
+	font-size: 13px;
+	color: #444;
+}
+
+input[type="text"]:focus, select:focus {
+	outline: none;
+	border-color: #888;
+}
+
+/* range slider */
+input[type="range"] {
+	margin-left: 20px;
+	width: 150px;
+}
+
+/* sub-label (for zdepth params) */
+.sub-label {
+	font-size: 11px;
+	color: #888;
+	margin-left: 20px;
+}
+
+/* collapsible section toggle */
+.section-toggle {
+	font-size: 12px;
+	color: #888;
+	cursor: pointer;
+	user-select: none;
+	margin: 4px 0 4px 2px;
+}
+
+.section-toggle:hover {
+	color: #555;
+}
+
+#more_channels {
+	margin-left: 4px;
+	padding-top: 4px;
+}

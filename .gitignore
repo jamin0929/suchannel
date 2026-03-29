@@ -1,0 +1,4 @@
+_extracted/
+_extracted_plugin/
+*.zip
+.claude/
