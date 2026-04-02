@@ -1,0 +1,1063 @@
+<html>
+<head>
+	<title>[SU]Ch AI Studio</title>
+	<link rel="stylesheet" href="css/rnd_ai_studio.css" type="text/css" />
+</head>
+<body>
+	<div class="layout">
+		<!-- ========== LEFT PANEL ========== -->
+		<div class="panel-left">
+
+			<!-- SU截图 / 本地上传 -->
+			<div class="section">
+				<div class="section-header">
+					<span class="section-title">上传文件</span>
+					<button class="btn-text" id="btn_clear_main" onclick="clearMainImage()" style="display:none;">清除</button>
+				</div>
+				<div class="tab-bar">
+					<button class="tab active" id="tab_su" onclick="switchTab('su')">SU截图</button>
+					<button class="tab" id="tab_local" onclick="switchTab('local')">本地上传</button>
+				</div>
+				<div class="upload-zone" id="main_upload_zone" onclick="onMainUploadClick()">
+					<div class="upload-placeholder" id="main_placeholder">
+						<div class="upload-icon">+</div>
+						<div class="upload-hint">点击上传或拖拽图片到此处</div>
+					</div>
+					<div class="upload-preview" id="main_preview" style="display:none;">
+						<img id="main_preview_img" src="" alt="preview" />
+						<div class="preview-info" id="main_preview_info"></div>
+					</div>
+				</div>
+				<input type="file" id="file_main" accept="image/*" style="display:none;" onchange="onMainFileSelected(this)" />
+			</div>
+
+			<!-- 风格参考图（单张） -->
+			<div class="section">
+				<div class="section-header">
+					<span class="section-title">风格参考图</span>
+					<button class="btn-text" id="btn_clear_ref" onclick="clearStyleRef()" style="display:none;">清除</button>
+				</div>
+				<div class="style-ref-zone" id="style_ref_zone" onclick="onStyleRefClick()">
+					<div class="upload-placeholder" id="style_ref_placeholder">
+						<div class="upload-icon">+</div>
+						<div class="upload-hint">点击上传风格参考图</div>
+					</div>
+					<div class="upload-preview" id="style_ref_preview" style="display:none;">
+						<img id="style_ref_img" src="" alt="style ref" />
+					</div>
+				</div>
+				<input type="file" id="file_ref" accept="image/*" style="display:none;" onchange="onStyleRefSelected(this)" />
+			</div>
+
+			<!-- 标签说明 -->
+			<div class="section">
+				<div class="section-toggle" onclick="toggleTagSection()">
+					<span id="tag_arrow">&#9654;</span> 标签说明
+					<span class="tag-count" id="tag_count"></span>
+				</div>
+				<div id="tag_section" style="display:none;">
+					<div class="tag-desc">每个标签对应一段提示词，描述该区域的材质/风格特征</div>
+					<div id="tag_list">
+						<!-- Dynamically populated from Ruby -->
+						<div class="tag-empty">当前模型中没有带几何体的标签</div>
+					</div>
+					<div class="tag-status" id="tag_gen_status" style="display:none;">
+						<span class="spinner-small"></span> <span id="tag_gen_text">正在分析参考图...</span>
+					</div>
+				</div>
+				<!-- hidden file input for per-tag reference images -->
+				<input type="file" id="file_tag_ref" accept="image/*" style="display:none;" onchange="onTagRefFileSelected(this)" />
+			</div>
+
+			<!-- 深化生图模式 -->
+			<div class="section">
+				<div class="section-toggle" onclick="toggleAdvancedMode()">
+					<span id="advanced_arrow">&#9654;</span> 深化生图模式
+				</div>
+				<div id="advanced_section" style="display:none;">
+					<div class="section-header" style="margin-top:8px;">
+						<span class="section-title" style="font-size:12px;">提示词</span>
+						<span class="char-count" id="char_count">0/1000</span>
+					</div>
+					<textarea id="prompt_text" placeholder="描述你想要生成的图片效果..." maxlength="1000" oninput="updateCharCount()"></textarea>
+					<div class="section-header" style="margin-top:10px;">
+						<span class="section-title" style="font-size:12px;">补充参考图</span>
+						<button class="btn-text" id="btn_clear_adv_ref" onclick="clearAdvancedRef()" style="display:none;">清除</button>
+					</div>
+					<div class="style-ref-zone small" id="adv_ref_zone" onclick="onAdvRefClick()">
+						<div class="upload-placeholder" id="adv_ref_placeholder">
+							<div class="upload-icon">+</div>
+							<div class="upload-hint">上传补充参考图</div>
+						</div>
+						<div class="upload-preview" id="adv_ref_preview" style="display:none;">
+							<img id="adv_ref_img" src="" alt="adv ref" />
+						</div>
+					</div>
+					<input type="file" id="file_adv_ref" accept="image/*" style="display:none;" onchange="onAdvRefSelected(this)" />
+				</div>
+			</div>
+
+			<!-- 生成设置（折叠） -->
+			<div class="section">
+				<div class="section-toggle" onclick="toggleGenSettings()">
+					<span id="gen_settings_arrow">&#9654;</span> 生成设置
+				</div>
+				<div id="gen_settings_section" style="display:none;">
+					<div class="field-row" style="margin-top:8px;">
+						<span class="field-label">画幅比例</span>
+						<select id="aspect_ratio" onchange="onAspectChange()">
+							<option value="auto" selected>跟随原图</option>
+							<option value="1:1">1:1 正方形</option>
+							<option value="4:3">4:3 标准屏</option>
+							<option value="3:4">3:4 竖版</option>
+							<option value="16:9">16:9 宽屏</option>
+							<option value="9:16">9:16 竖屏</option>
+						</select>
+					</div>
+					<div class="field-row">
+						<span class="field-label">图片尺寸</span>
+						<select id="image_size" onchange="onSizeChange()">
+							<option value="1024">1K (1024px)</option>
+							<option value="2048" selected>2K (2048px)</option>
+							<option value="3072">3K (3072px)</option>
+							<option value="4096">4K (4096px)</option>
+						</select>
+					</div>
+					<div class="size-hint">长边像素，短边按比例计算</div>
+					<div class="field-row">
+						<span class="field-label">光影感字数</span>
+						<input type="range" id="visual_word_limit" min="10" max="200" value="60" oninput="onVisualWordLimitChange(this.value)">
+						<span id="visual_word_limit_val" style="font-size:11px;min-width:32px;text-align:right;">60字</span>
+					</div>
+					<div class="size-hint">视觉标签自动生成的描述字数（10-200字）</div>
+					<hr style="margin:8px 0;">
+					<div class="section-toggle" onclick="toggleExportOptions()">
+						<span id="export_arrow">&#9654;</span> 通道导出
+					</div>
+				<div id="export_options" style="display:none;">
+					<div class="form-row">
+						<input type="checkbox" id="save_colorline">
+						<label for="save_colorline">保存 ColorLine PNG 到桌面</label>
+					</div>
+					<div class="form-row">
+						<input type="checkbox" id="save_prompt_map">
+						<label for="save_prompt_map">保存 ai_prompt.txt 到桌面</label>
+					</div>
+				</div>
+				</div>
+			</div>
+
+			<!-- 生成按钮 -->
+			<button class="btn-generate" id="btn_generate" onclick="doGenerate()">
+				<span id="gen_icon">&#9889;</span> 开始生成
+			</button>
+
+		</div>
+
+		<!-- ========== RIGHT PANEL ========== -->
+		<div class="panel-right">
+
+			<!-- 顶栏 -->
+			<div class="right-toolbar">
+				<span class="right-title">生成结果</span>
+				<div class="right-actions">
+					<button class="btn-icon" id="btn_upload_result" onclick="uploadResultToMain()" title="上传到SU截图区域" style="display:none;">
+						&#8682; 上传
+					</button>
+					<button class="btn-icon" id="btn_download" onclick="downloadResult()" title="下载高清图" style="display:none;">
+						&#8681; 下载
+					</button>
+					<button class="btn-icon" id="btn_settings" onclick="toggleSettings()" title="设置">
+						&#9881; 设置
+					</button>
+				</div>
+			</div>
+
+			<!-- 设置面板 (浮层) -->
+			<div class="settings-panel" id="settings_panel" style="display:none;">
+				<div class="settings-header">
+					<span>API 设置</span>
+					<button class="btn-text" onclick="toggleSettings()">关闭</button>
+				</div>
+				<div class="field-row">
+					<span class="field-label">认证方式</span>
+					<select id="auth_type" onchange="onAuthTypeChange()">
+						<option value="apikey" selected>API Key</option>
+						<option value="oauth">OAuth</option>
+					</select>
+				</div>
+				<div id="auth_apikey_section">
+					<div class="field-row">
+						<span class="field-label">API Key</span>
+						<input type="password" id="api_key_input" placeholder="输入 Gemini API Key" />
+					</div>
+				</div>
+				<div id="auth_oauth_section" style="display:none;">
+					<div class="field-row">
+						<span class="field-label">OAuth Token</span>
+						<input type="password" id="oauth_token_input" placeholder="输入 OAuth Token" />
+					</div>
+				</div>
+				<div class="field-row">
+					<span class="field-label">模型</span>
+					<select id="model_select">
+						<option value="gemini-3.1-flash-image-preview" selected>Gemini 3.1 Flash</option>
+						<option value="gemini-3-pro-image-preview">Gemini 3 Pro</option>
+					</select>
+				</div>
+				<button class="btn-save-settings" onclick="saveSettings()">保存设置</button>
+			</div>
+
+			<!-- 结果展示区 -->
+			<div class="result-area" id="result_area">
+				<div class="result-empty" id="result_empty">
+					<div class="result-empty-icon">&#128444;</div>
+					<div class="result-empty-text">暂无生成结果</div>
+					<div class="result-empty-hint">输入提示词后点击"开始生成"</div>
+				</div>
+				<div class="result-loading" id="result_loading" style="display:none;">
+					<div class="spinner"></div>
+					<div class="loading-text">正在生成中...</div>
+				</div>
+				<div class="result-image" id="result_image" style="display:none;">
+					<img id="result_img" src="" alt="generated" />
+				</div>
+			</div>
+
+		</div>
+	</div>
+
+<script>
+/* ========== State ========== */
+var mainImageData = null;   // { base64, name, size, width, height, mimeType }
+var refImages = [];         // used internally for tag prompt generation
+var resultImageData = null; // { base64, mimeType }
+var currentTab = 'su';      // 'su' | 'local'
+var tagData = [];           // [ { name, color, prompt, refImage } ]
+var visualPrompt = '';      // 视觉标签（光照/氛围/质感）
+var pendingTagRefIndex = -1;
+var settings = {
+	authType: 'apikey',
+	apiKey: '',
+	oauthToken: '',
+	model: 'gemini-3.1-flash-image-preview',
+	visualWordLimit: 60
+};
+
+/* ========== Tab Switching ========== */
+function switchTab(tab) {
+	currentTab = tab;
+	document.getElementById('tab_su').className = tab === 'su' ? 'tab active' : 'tab';
+	document.getElementById('tab_local').className = tab === 'local' ? 'tab active' : 'tab';
+	if (tab === 'su') {
+		document.getElementById('main_placeholder').querySelector('.upload-hint').textContent = '点击从SU视口截图';
+	} else {
+		document.getElementById('main_placeholder').querySelector('.upload-hint').textContent = '点击上传或拖拽图片到此处';
+	}
+}
+
+/* ========== Main Image ========== */
+function onMainUploadClick() {
+	if (mainImageData) return;
+	if (currentTab === 'su') {
+		sketchup.capture_su_screenshot('{}');
+	} else {
+		document.getElementById('file_main').click();
+	}
+}
+
+function onMainFileSelected(input) {
+	if (!input.files || !input.files[0]) return;
+	loadFileAsBase64(input.files[0], function(data) {
+		setMainImage(data);
+	});
+	input.value = '';
+}
+
+function setMainImage(data) {
+	mainImageData = data;
+	var img = document.getElementById('main_preview_img');
+	img.src = 'data:' + data.mimeType + ';base64,' + data.base64;
+	document.getElementById('main_preview_info').textContent =
+		data.name + ' (' + formatSize(data.size) + ')';
+	document.getElementById('main_placeholder').style.display = 'none';
+	document.getElementById('main_preview').style.display = 'block';
+	document.getElementById('btn_clear_main').style.display = 'inline';
+}
+
+function clearMainImage() {
+	mainImageData = null;
+	document.getElementById('main_preview_img').src = '';
+	document.getElementById('main_preview').style.display = 'none';
+	document.getElementById('main_placeholder').style.display = 'flex';
+	document.getElementById('btn_clear_main').style.display = 'none';
+}
+
+/* Called from Ruby after SU screenshot capture */
+function onScreenshotReady(base64, name, size, width, height) {
+	setMainImage({
+		base64: base64,
+		name: name,
+		size: size,
+		width: width,
+		height: height,
+		mimeType: 'image/png'
+	});
+}
+
+/* ========== Style Reference Image (single) ========== */
+var styleRefData = null;
+
+function onStyleRefClick() {
+	if (styleRefData) return;
+	document.getElementById('file_ref').click();
+}
+
+function onStyleRefSelected(input) {
+	if (!input.files || !input.files[0]) return;
+	var f = input.files[0];
+	if (f.size > 4 * 1024 * 1024) {
+		alert(f.name + ' 超过4MB限制');
+		input.value = '';
+		return;
+	}
+	loadFileAsBase64(f, function(data) {
+		styleRefData = data;
+		document.getElementById('style_ref_img').src = 'data:' + data.mimeType + ';base64,' + data.base64;
+		document.getElementById('style_ref_placeholder').style.display = 'none';
+		document.getElementById('style_ref_preview').style.display = 'block';
+		document.getElementById('btn_clear_ref').style.display = 'inline';
+		// Also used for tag prompt generation
+		refImages = [data];
+		updateTagGenButton();
+		// Auto-expand tag section and generate tag prompts
+		var tagEl = document.getElementById('tag_section');
+		if (tagEl.style.display === 'none') {
+			tagEl.style.display = 'block';
+			document.getElementById('tag_arrow').innerHTML = '&#9660;';
+		}
+		if (tagData.length > 0) {
+			generateTagPrompts();
+		}
+	});
+	input.value = '';
+}
+
+function clearStyleRef() {
+	styleRefData = null;
+	document.getElementById('style_ref_img').src = '';
+	document.getElementById('style_ref_preview').style.display = 'none';
+	document.getElementById('style_ref_placeholder').style.display = 'flex';
+	document.getElementById('btn_clear_ref').style.display = 'none';
+	refImages = [];
+	updateTagGenButton();
+}
+
+/* ========== Advanced Mode ========== */
+var advRefData = null;
+
+function toggleAdvancedMode() {
+	var el = document.getElementById('advanced_section');
+	var arrow = document.getElementById('advanced_arrow');
+	if (el.style.display === 'none') {
+		el.style.display = 'block';
+		arrow.innerHTML = '&#9660;';
+	} else {
+		el.style.display = 'none';
+		arrow.innerHTML = '&#9654;';
+	}
+}
+
+function updateCharCount() {
+	var text = document.getElementById('prompt_text').value;
+	document.getElementById('char_count').textContent = text.length + '/1000';
+}
+
+function onAdvRefClick() {
+	if (advRefData) return;
+	document.getElementById('file_adv_ref').click();
+}
+
+function onAdvRefSelected(input) {
+	if (!input.files || !input.files[0]) return;
+	var f = input.files[0];
+	if (f.size > 4 * 1024 * 1024) {
+		alert(f.name + ' 超过4MB限制');
+		input.value = '';
+		return;
+	}
+	loadFileAsBase64(f, function(data) {
+		advRefData = data;
+		document.getElementById('adv_ref_img').src = 'data:' + data.mimeType + ';base64,' + data.base64;
+		document.getElementById('adv_ref_placeholder').style.display = 'none';
+		document.getElementById('adv_ref_preview').style.display = 'block';
+		document.getElementById('btn_clear_adv_ref').style.display = 'inline';
+	});
+	input.value = '';
+}
+
+function clearAdvancedRef() {
+	advRefData = null;
+	document.getElementById('adv_ref_img').src = '';
+	document.getElementById('adv_ref_preview').style.display = 'none';
+	document.getElementById('adv_ref_placeholder').style.display = 'flex';
+	document.getElementById('btn_clear_adv_ref').style.display = 'none';
+}
+
+/* ========== Tags Section ========== */
+function toggleTagSection() {
+	var el = document.getElementById('tag_section');
+	var arrow = document.getElementById('tag_arrow');
+	if (el.style.display === 'none') {
+		el.style.display = 'block';
+		arrow.innerHTML = '&#9660;';
+	} else {
+		el.style.display = 'none';
+		arrow.innerHTML = '&#9654;';
+	}
+}
+
+/* Called from Ruby to populate tags */
+function onTagsLoaded(tagsJson) {
+	try {
+		var tags = JSON.parse(tagsJson);
+		tagData = tags.map(function(t) {
+			return { name: t.name, color: t.color, prompt: '', refImage: null };
+		});
+		renderTagList();
+		document.getElementById('tag_count').textContent = '(' + tagData.length + ')';
+	} catch(e) {}
+}
+
+function renderTagList() {
+	var list = document.getElementById('tag_list');
+	list.innerHTML = '';
+	if (tagData.length === 0) {
+		list.innerHTML = '<div class="tag-empty">请先在 STEP1 生成标签</div>';
+		document.getElementById('btn_tag_gen').style.display = 'none';
+		return;
+	}
+	tagData.forEach(function(tag, i) {
+		var row = document.createElement('div');
+		row.className = 'tag-row';
+		var refHtml = '';
+		if (tag.refImage) {
+			refHtml =
+				'<div class="tag-ref-thumb">' +
+					'<img src="data:' + tag.refImage.mimeType + ';base64,' + tag.refImage.base64 + '" />' +
+					'<button class="ref-remove" onclick="removeTagRef(' + i + ')">&#10005;</button>' +
+				'</div>';
+		} else {
+			refHtml =
+				'<button class="tag-ref-add" onclick="addTagRef(' + i + ')" title="添加细节参考图">+</button>';
+		}
+		row.innerHTML =
+			'<span class="tag-color" style="background:' + tag.color + ';"></span>' +
+			'<span class="tag-name">' + tag.name + '</span>' +
+			'<input type="text" class="tag-prompt-input" maxlength="15" placeholder="材质/风格描述" value="' + escapeAttr(tag.prompt) + '" oninput="onTagPromptInput(' + i + ', this.value)" />' +
+			refHtml;
+		list.appendChild(row);
+	});
+	// "视觉" special tag row
+	var vizRow = document.createElement('div');
+	vizRow.className = 'tag-row tag-row-visual';
+	vizRow.innerHTML =
+		'<span class="tag-color tag-color-visual">&#9728;</span>' +
+		'<span class="tag-name">视觉</span>' +
+		'<input type="text" class="tag-prompt-input tag-prompt-visual" placeholder="光照/氛围/质感描述" value="' + escapeAttr(visualPrompt) + '" oninput="onVisualPromptInput(this.value)" />';
+	list.appendChild(vizRow);
+	updateTagGenButton();
+}
+
+function onVisualPromptInput(val) {
+	visualPrompt = val;
+}
+
+function onTagPromptInput(idx, val) {
+	if (tagData[idx]) tagData[idx].prompt = val;
+}
+
+function addTagRef(idx) {
+	pendingTagRefIndex = idx;
+	document.getElementById('file_tag_ref').click();
+}
+
+function onTagRefFileSelected(input) {
+	if (!input.files || !input.files[0]) return;
+	var idx = pendingTagRefIndex;
+	if (idx < 0 || idx >= tagData.length) return;
+	var f = input.files[0];
+	if (f.size > 4 * 1024 * 1024) {
+		alert(f.name + ' 超过4MB限制');
+		input.value = '';
+		return;
+	}
+	loadFileAsBase64(f, function(data) {
+		tagData[idx].refImage = data;
+		renderTagList();
+	});
+	input.value = '';
+}
+
+function removeTagRef(idx) {
+	if (tagData[idx]) {
+		tagData[idx].refImage = null;
+		renderTagList();
+	}
+}
+
+function updateTagGenButton() {
+	// no longer needed as button is removed, kept for compatibility
+}
+
+function generateTagPrompts() {
+	if (tagData.length === 0) return;
+	if (!settings.apiKey) {
+		var status = document.getElementById('tag_gen_status');
+		status.style.display = 'flex';
+		document.getElementById('tag_gen_text').textContent = '请先在右上角设置中配置 API Key';
+		setTimeout(function() { status.style.display = 'none'; }, 3000);
+		return;
+	}
+
+	// Show status
+	var status = document.getElementById('tag_gen_status');
+	status.style.display = 'flex';
+	document.getElementById('tag_gen_text').textContent = '正在分析参考图...';
+
+	// Build image parts for the API call
+	var parts = [];
+	var imgIdx = 0;
+
+	// 图1：ColorLine 通道图（用于空间定位）
+	if (mainImageData) {
+		imgIdx++;
+		parts.push({
+			inline_data: { mime_type: mainImageData.mimeType, data: mainImageData.base64 }
+		});
+	}
+
+	// 图2：风格参考图
+	refImages.forEach(function(r) {
+		imgIdx++;
+		parts.push({
+			inline_data: { mime_type: r.mimeType, data: r.base64 }
+		});
+	});
+
+	// 后续：per-tag ref images
+	tagData.forEach(function(t) {
+		if (t.refImage) {
+			imgIdx++;
+			parts.push({
+				inline_data: { mime_type: t.refImage.mimeType, data: t.refImage.base64 }
+			});
+		}
+	});
+
+	// Build the text prompt for material tags
+	var tagNames = tagData.map(function(t) { return t.name + '(' + t.color + ')'; }).join(', ');
+	var templateArr = tagData.map(function(t) { return {name: t.name, prompt: ''}; });
+	var hasColorLine = mainImageData ? '图1是ColorLine语义分割通道图，每个颜色区域对应一个标签。图2是风格参考图。' : '这是一张建筑/室内效果图的风格参考图。';
+	parts.push({
+		text: hasColorLine + '\n' +
+			'请对照通道图中各颜色区域的空间位置，分析风格参考图中对应区域的材质和风格特征：' + tagNames + '\n\n' +
+			'请严格按以下JSON格式返回。各区域prompt不超过15字：\n' +
+			JSON.stringify(templateArr) +
+			'\n\n只返回JSON数组，不要其他文字。'
+	});
+
+	var analyzeModel = 'gemini-3-flash-preview';
+	var apiUrl = 'https://generativelanguage.googleapis.com/v1alpha/models/' +
+		analyzeModel + ':generateContent?key=' + settings.apiKey;
+
+	// 获取视觉字数限制
+	var vLimit = settings.visualWordLimit || 60;
+
+	// 视觉分析 parts（使用风格参考图）
+	var visualParts = [];
+	refImages.forEach(function(r) {
+		visualParts.push({
+			inline_data: { mime_type: r.mimeType, data: r.base64 }
+		});
+	});
+	visualParts.push({
+		text: '分析风格参考图的图像。返回一个简短的描述性内容（' + vLimit + '字），重点描述其核心光影逻辑以及空间氛围。\n\n只返回描述文字，不要其他内容。'
+	});
+
+	var tagsDone = false;
+	var visualDone = false;
+	var tagsFailed = false;
+	var visualFailed = false;
+
+	function checkAllDone() {
+		if (!tagsDone || !visualDone) return;
+		renderTagList();
+		if (tagsFailed && visualFailed) {
+			document.getElementById('tag_gen_text').textContent = '分析失败，请手动填写';
+		} else if (tagsFailed || visualFailed) {
+			document.getElementById('tag_gen_text').textContent = '部分分析完成';
+		} else {
+			document.getElementById('tag_gen_text').textContent = '分析完成';
+		}
+		setTimeout(function() { status.style.display = 'none'; }, 2000);
+	}
+
+	// 请求1：材质标签分析
+	fetch(apiUrl, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({
+			contents: [{ parts: parts }],
+			generationConfig: { temperature: 0.3 }
+		})
+	})
+	.then(function(resp) { return resp.json(); })
+	.then(function(data) {
+		try {
+			var text = data.candidates[0].content.parts[0].text;
+			var jsonMatch = text.match(/\[[\s\S]*\]/);
+			if (jsonMatch) {
+				var results = JSON.parse(jsonMatch[0]);
+				results.forEach(function(r) {
+					tagData.forEach(function(t) {
+						if (t.name === r.name && r.prompt) {
+							t.prompt = r.prompt.substring(0, 15);
+						}
+					});
+				});
+			} else { tagsFailed = true; }
+		} catch(e) { tagsFailed = true; }
+		tagsDone = true;
+		checkAllDone();
+	})
+	.catch(function(err) {
+		tagsFailed = true;
+		tagsDone = true;
+		checkAllDone();
+	});
+
+	// 请求2：视觉光影分析（独立请求）
+	if (refImages.length > 0) {
+		fetch(apiUrl, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				contents: [{ parts: visualParts }],
+				generationConfig: { temperature: 0.3 }
+			})
+		})
+		.then(function(resp) { return resp.json(); })
+		.then(function(data) {
+			try {
+				var text = data.candidates[0].content.parts[0].text.trim();
+				if (text) {
+					visualPrompt = text;
+				} else { visualFailed = true; }
+			} catch(e) { visualFailed = true; }
+			visualDone = true;
+			checkAllDone();
+		})
+		.catch(function(err) {
+			visualFailed = true;
+			visualDone = true;
+			checkAllDone();
+		});
+	} else {
+		// 没有风格参考图，跳过视觉分析
+		visualDone = true;
+		checkAllDone();
+	}
+}
+
+function escapeAttr(s) {
+	return s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* ========== Gen Settings Toggle ========== */
+function toggleGenSettings() {
+	var el = document.getElementById('gen_settings_section');
+	var arrow = document.getElementById('gen_settings_arrow');
+	if (el.style.display === 'none') {
+		el.style.display = 'block';
+		arrow.innerHTML = '&#9660;';
+	} else {
+		el.style.display = 'none';
+		arrow.innerHTML = '&#9654;';
+	}
+}
+
+function toggleExportOptions() {
+	var el = document.getElementById('export_options');
+	var arrow = document.getElementById('export_arrow');
+	if (el.style.display === 'none') {
+		el.style.display = 'block';
+		arrow.innerHTML = '&#9660;';
+	} else {
+		el.style.display = 'none';
+		arrow.innerHTML = '&#9654;';
+	}
+}
+
+function onAspectChange() {
+	var sel = document.getElementById('aspect_ratio');
+	document.getElementById('aspect_label').textContent = sel.options[sel.selectedIndex].text;
+}
+
+function onSizeChange() {
+	var sel = document.getElementById('image_size');
+	var map = { '1024': '1K', '2048': '2K', '3072': '3K', '4096': '4K' };
+	document.getElementById('size_label').textContent = map[sel.value] || sel.value;
+}
+
+/* ========== Settings ========== */
+function toggleSettings() {
+	var panel = document.getElementById('settings_panel');
+	panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+}
+
+function onAuthTypeChange() {
+	var type = document.getElementById('auth_type').value;
+	document.getElementById('auth_apikey_section').style.display = type === 'apikey' ? 'block' : 'none';
+	document.getElementById('auth_oauth_section').style.display = type === 'oauth' ? 'block' : 'none';
+}
+
+function onVisualWordLimitChange(val) {
+	val = parseInt(val) || 60;
+	settings.visualWordLimit = val;
+	document.getElementById('visual_word_limit_val').textContent = val + '字';
+}
+
+function saveSettings() {
+	settings.authType = document.getElementById('auth_type').value;
+	settings.apiKey = document.getElementById('api_key_input').value;
+	settings.oauthToken = document.getElementById('oauth_token_input').value;
+	settings.model = document.getElementById('model_select').value;
+	settings.visualWordLimit = parseInt(document.getElementById('visual_word_limit').value) || 60;
+	sketchup.save_ai_settings(JSON.stringify(settings));
+	toggleSettings();
+}
+
+function loadSettings(json) {
+	try {
+		var s = JSON.parse(json);
+		if (s.authType) settings.authType = s.authType;
+		if (s.apiKey) settings.apiKey = s.apiKey;
+		if (s.oauthToken) settings.oauthToken = s.oauthToken;
+		if (s.model) settings.model = s.model;
+		if (s.visualWordLimit) settings.visualWordLimit = s.visualWordLimit;
+		document.getElementById('auth_type').value = settings.authType;
+		document.getElementById('api_key_input').value = settings.apiKey;
+		document.getElementById('oauth_token_input').value = settings.oauthToken;
+		document.getElementById('model_select').value = settings.model;
+		document.getElementById('visual_word_limit').value = settings.visualWordLimit;
+		document.getElementById('visual_word_limit_val').textContent = settings.visualWordLimit + '字';
+		onAuthTypeChange();
+	} catch(e) {}
+}
+
+/* ========== Generate ========== */
+function doGenerate() {
+	var userPrompt = document.getElementById('prompt_text').value.trim();
+	if (!mainImageData) {
+		alert('请先上传SU截图');
+		return;
+	}
+	if (!settings.apiKey) {
+		alert('请先在右上角"设置"中配置 API Key');
+		return;
+	}
+
+	// Show loading
+	document.getElementById('result_empty').style.display = 'none';
+	document.getElementById('result_image').style.display = 'none';
+	document.getElementById('result_loading').style.display = 'flex';
+	document.getElementById('btn_generate').disabled = true;
+	document.getElementById('btn_generate').innerHTML = '<span class="spinner-small"></span> 生成中...';
+
+	// Handle optional export to desktop
+	var saveColorline = document.getElementById('save_colorline').checked;
+	var savePromptMap = document.getElementById('save_prompt_map').checked;
+	if (saveColorline || savePromptMap) {
+		sketchup.do_ai_generate(JSON.stringify({
+			saveColorline: saveColorline,
+			savePromptMap: savePromptMap,
+			exportOnly: true
+		}));
+	}
+
+	// === 判断是否为深化生图模式 ===
+	var isAdvancedMode = document.getElementById('advanced_section').style.display !== 'none'
+		&& (userPrompt || advRefData);
+
+	// === Build API request parts ===
+	var parts = [];
+	var imageIndex = 0;
+	var hasMainImage = false;
+	var advRefIdx = 0;
+
+	// 图1：SU截图（ColorLine 通道图）— 两种模式都需要
+	if (mainImageData) {
+		imageIndex++;
+		hasMainImage = true;
+		parts.push({
+			inline_data: { mime_type: mainImageData.mimeType, data: mainImageData.base64 }
+		});
+	}
+
+	if (isAdvancedMode) {
+		// ===== 深化生图模式：只提交 SU截图 + 深化提示词 + 补充参考图 =====
+
+		// 补充参考图
+		if (advRefData) {
+			imageIndex++;
+			advRefIdx = imageIndex;
+			parts.push({
+				inline_data: { mime_type: advRefData.mimeType, data: advRefData.base64 }
+			});
+		}
+
+		// 构建文字 prompt
+		var promptLines = [];
+		if (hasMainImage) {
+			promptLines.push('严格遵守图1的画面比例、画面角度。');
+		}
+		promptLines.push('');
+		if (userPrompt) {
+			promptLines.push(userPrompt);
+		}
+		if (advRefIdx) {
+			promptLines.push('');
+			promptLines.push('参考图' + advRefIdx + '为风格/效果参考。');
+		}
+		parts.push({ text: promptLines.join('\n') });
+
+	} else {
+		// ===== 标准模式：提交标签说明 + 风格参考 + 视觉描述 =====
+
+		// 标签细节参考图（按标签顺序添加）
+		var tagsWithRef = [];
+		tagData.forEach(function(t) {
+			if (t.refImage) {
+				imageIndex++;
+				parts.push({
+					inline_data: { mime_type: t.refImage.mimeType, data: t.refImage.base64 }
+				});
+				tagsWithRef.push({ name: t.name, imgIdx: imageIndex });
+			}
+		});
+
+		// 构建文字 prompt
+		var promptLines = [];
+
+		// 开头指令
+		if (hasMainImage) {
+			promptLines.push('将图1生成真实的摄影级照片，严格遵守图1的ColorLine语义分割通道图的画面比例、画面角度和边界。');
+		}
+		promptLines.push('');
+
+		// 标签材质/风格说明
+		var hasTagContent = tagData.some(function(t) {
+			return t.prompt || tagsWithRef.some(function(r) { return r.name === t.name; });
+		});
+		if (hasTagContent) {
+			promptLines.push('各区域材质/风格说明（颜色值对应通道图中的色块区域）：');
+			tagData.forEach(function(t) {
+				var ref = tagsWithRef.find(function(r) { return r.name === t.name; });
+				var hasPrompt = t.prompt && t.prompt.length > 0;
+				if (!hasPrompt && !ref) return;
+				var line = '- ' + t.name + '(' + t.color + ')';
+				if (hasPrompt) line += '：' + t.prompt;
+				if (ref) line += '（材质参考见图' + ref.imgIdx + '）';
+				promptLines.push(line);
+			});
+			promptLines.push('');
+		}
+
+		// 视觉描述（光照/氛围/质感）
+		if (visualPrompt) {
+			promptLines.push('视觉表现：' + visualPrompt);
+		}
+		promptLines.push('');
+
+		parts.push({ text: promptLines.join('\n') });
+	}
+
+	// === Call Gemini API ===
+	var apiUrl = 'https://generativelanguage.googleapis.com/v1alpha/models/' +
+		settings.model + ':generateContent?key=' + settings.apiKey;
+
+	// Log prompt for debugging
+	var debugPrompt = parts[parts.length - 1].text;
+	console.log('[SU]Ch Prompt:\n' + debugPrompt);
+	console.log('[SU]Ch Images: ' + imageIndex + ', Model: ' + settings.model);
+
+	var requestBody = {
+		contents: [{ parts: parts }],
+		generationConfig: {
+			responseModalities: ['Text', 'Image']
+		}
+	};
+
+	fetch(apiUrl, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify(requestBody)
+	})
+	.then(function(resp) { return resp.json(); })
+	.then(function(data) {
+		console.log('[SU]Ch API response:', JSON.stringify(data).substring(0, 500));
+
+		if (data.error) {
+			onGenerateError(data.error.message || JSON.stringify(data.error));
+			return;
+		}
+
+		if (!data.candidates || !data.candidates[0]) {
+			var reason = data.promptFeedback ? JSON.stringify(data.promptFeedback) : '无候选结果';
+			onGenerateError('API 返回异常: ' + reason);
+			return;
+		}
+
+		try {
+			var candidate = data.candidates[0];
+
+			// Check if blocked by safety
+			if (candidate.finishReason && candidate.finishReason !== 'STOP') {
+				onGenerateError('生成被中断: ' + candidate.finishReason);
+				return;
+			}
+
+			var imgPart = null;
+			var textPart = null;
+			candidate.content.parts.forEach(function(p) {
+				if (p.inlineData && p.inlineData.mimeType && p.inlineData.mimeType.indexOf('image') === 0) {
+					imgPart = p;
+				} else if (p.inline_data && p.inline_data.mime_type && p.inline_data.mime_type.indexOf('image') === 0) {
+					imgPart = p;
+				}
+				if (p.text) textPart = p;
+			});
+
+			if (imgPart) {
+				// Handle both camelCase and snake_case response formats
+				var b64 = imgPart.inlineData ? imgPart.inlineData.data : imgPart.inline_data.data;
+				var mime = imgPart.inlineData ? imgPart.inlineData.mimeType : imgPart.inline_data.mime_type;
+				onGenerateResult(b64, mime);
+			} else {
+				var debugText = textPart ? textPart.text.substring(0, 200) : '(无文本)';
+				onGenerateError('模型未返回图片。返回内容: ' + debugText);
+			}
+		} catch(e) {
+			onGenerateError('解析失败: ' + e.message);
+		}
+	})
+	.catch(function(err) {
+		onGenerateError('请求失败: ' + err.message + '\n请检查网络连接和代理设置');
+	});
+}
+
+/* Called from Ruby when generation is complete */
+function onGenerateResult(base64, mimeType) {
+	resultImageData = { base64: base64, mimeType: mimeType || 'image/png' };
+
+	document.getElementById('result_loading').style.display = 'none';
+	document.getElementById('result_image').style.display = 'flex';
+	document.getElementById('result_img').src = 'data:' + resultImageData.mimeType + ';base64,' + base64;
+
+	// Show action buttons
+	document.getElementById('btn_upload_result').style.display = 'inline-flex';
+	document.getElementById('btn_download').style.display = 'inline-flex';
+
+	resetGenerateButton();
+}
+
+/* Called from Ruby on error */
+function onGenerateError(message) {
+	document.getElementById('result_loading').style.display = 'none';
+	document.getElementById('result_empty').style.display = 'flex';
+	document.getElementById('result_empty').querySelector('.result-empty-text').textContent = '生成失败';
+	document.getElementById('result_empty').querySelector('.result-empty-hint').textContent = message;
+	resetGenerateButton();
+}
+
+function resetGenerateButton() {
+	document.getElementById('btn_generate').disabled = false;
+	document.getElementById('btn_generate').innerHTML = '<span id="gen_icon">&#9889;</span> 开始生成';
+}
+
+/* ========== Right Panel Actions ========== */
+function uploadResultToMain() {
+	if (!resultImageData) return;
+	setMainImage({
+		base64: resultImageData.base64,
+		name: 'AI_Result.png',
+		size: Math.round(resultImageData.base64.length * 3 / 4),
+		width: 0,
+		height: 0,
+		mimeType: resultImageData.mimeType
+	});
+}
+
+function downloadResult() {
+	if (!resultImageData) return;
+	sketchup.download_result(JSON.stringify({
+		base64: resultImageData.base64,
+		mimeType: resultImageData.mimeType
+	}));
+}
+
+/* ========== Utility ========== */
+function loadFileAsBase64(file, callback) {
+	var reader = new FileReader();
+	reader.onload = function(e) {
+		var dataUrl = e.target.result;
+		var parts = dataUrl.split(',');
+		var mimeMatch = parts[0].match(/data:(.*?);/);
+		var mimeType = mimeMatch ? mimeMatch[1] : 'image/png';
+		var base64 = parts[1];
+		var img = new Image();
+		img.onload = function() {
+			callback({
+				base64: base64,
+				name: file.name,
+				size: file.size,
+				width: img.width,
+				height: img.height,
+				mimeType: mimeType
+			});
+		};
+		img.src = dataUrl;
+	};
+	reader.readAsDataURL(file);
+}
+
+function formatSize(bytes) {
+	if (bytes < 1024) return bytes + ' B';
+	if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+	return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+/* ========== Drag & Drop ========== */
+var mainZone = document.getElementById('main_upload_zone');
+mainZone.addEventListener('dragover', function(e) {
+	e.preventDefault();
+	mainZone.classList.add('drag-over');
+});
+mainZone.addEventListener('dragleave', function(e) {
+	e.preventDefault();
+	mainZone.classList.remove('drag-over');
+});
+mainZone.addEventListener('drop', function(e) {
+	e.preventDefault();
+	mainZone.classList.remove('drag-over');
+	if (mainImageData) return;
+	if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+		loadFileAsBase64(e.dataTransfer.files[0], function(data) {
+			setMainImage(data);
+		});
+	}
+});
+</script>
+</body>
+</html>
