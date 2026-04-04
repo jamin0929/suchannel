@@ -406,7 +406,7 @@ module RND_Extensions
 
 				@@ai_studio_dlg = UI::HtmlDialog.new(
 					{
-						:dialog_title => "[SU]Ch AI Studio",
+						:dialog_title => "TT AI Studio",
 						:preferences_key => "RND_Suchannels_AI",
 						:width => 1200,
 						:height => 700,

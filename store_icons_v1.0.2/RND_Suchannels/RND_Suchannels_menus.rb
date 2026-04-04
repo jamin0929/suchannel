@@ -68,21 +68,6 @@ module RND_Extensions
 		rnd_suchannels_tb = rnd_suchannels_tb.add_item rnd_suchannels_cmd
 		rnd_suchannels_tb.show
 
-		###
-
-		rnd_suexporter_cmd = UI::Command.new("[SU]Exporter") {
-			Sketchup.active_model.select_tool RND_Extensions::RND_Suchannels::Suexporter.new
-		}
-
-		# icons toolbar exporter
-		rnd_suexporter_cmd.small_icon = "img/rnd_suexport_1_16.png"
-		rnd_suexporter_cmd.large_icon = "img/rnd_suexport_1_24.png"
-		rnd_suexporter_cmd.tooltip = "[SU]Exporter"
-		rnd_suexporter_cmd.status_bar_text = "Export rendering channels for compositing."
-		rnd_suexporter_cmd.menu_text = "[SU]Exporter"
-		rnd_suchannels_tb = rnd_suchannels_tb.add_item rnd_suexporter_cmd
-		rnd_suchannels_tb.show
-
 	end
 
 	file_loaded('rnd_ew_loader')

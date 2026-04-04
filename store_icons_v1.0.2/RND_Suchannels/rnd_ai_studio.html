@@ -1,6 +1,6 @@
 <html>
 <head>
-	<title>[SU]Ch AI Studio</title>
+	<title>TT AI Studio</title>
 	<link rel="stylesheet" href="css/rnd_ai_studio.css" type="text/css" />
 </head>
 <body>
@@ -156,20 +156,6 @@
 						<span id="visual_word_limit_val" style="font-size:11px;min-width:32px;text-align:right;">60字</span>
 					</div>
 					<div class="size-hint">视觉标签自动生成的描述字数（10-200字）</div>
-					<hr style="margin:8px 0;">
-					<div class="section-toggle" onclick="toggleExportOptions()">
-						<span id="export_arrow">&#9654;</span> 通道导出
-					</div>
-				<div id="export_options" style="display:none;">
-					<div class="form-row">
-						<input type="checkbox" id="save_colorline">
-						<label for="save_colorline">保存 ColorLine PNG 到桌面</label>
-					</div>
-					<div class="form-row">
-						<input type="checkbox" id="save_prompt_map">
-						<label for="save_prompt_map">保存 ai_prompt.txt 到桌面</label>
-					</div>
-				</div>
 				</div>
 			</div>
 
@@ -200,6 +186,11 @@
 						&#9881; 设置
 					</button>
 				</div>
+			</div>
+
+			<!-- 历史图像栏 -->
+			<div class="history-bar" id="history_bar" style="display:none;">
+				<div class="history-items" id="history_items"></div>
 			</div>
 
 			<!-- 设置面板 (浮层) -->
@@ -287,6 +278,8 @@ var marchingAntsOffset = 0;
 var marchingAntsAnimId = null;
 var isPolygonBuilding = false;
 var prevResultImageData = null;
+var imageHistory = [];       // [ { base64, mimeType }, ... ] max 5
+var currentHistoryIndex = -1;
 var settings = {
 	authType: 'apikey',
 	apiKey: '',
@@ -739,17 +732,6 @@ function toggleGenSettings() {
 	}
 }
 
-function toggleExportOptions() {
-	var el = document.getElementById('export_options');
-	var arrow = document.getElementById('export_arrow');
-	if (el.style.display === 'none') {
-		el.style.display = 'block';
-		arrow.innerHTML = '&#9660;';
-	} else {
-		el.style.display = 'none';
-		arrow.innerHTML = '&#9654;';
-	}
-}
 
 function onSizeChange() {
 	settings.imageSize = document.getElementById('image_size').value;
@@ -830,19 +812,6 @@ function doGenerate() {
 	document.getElementById('result_loading').style.display = 'flex';
 	document.getElementById('btn_generate').disabled = true;
 	document.getElementById('btn_generate').innerHTML = '<span class="spinner-small"></span> 生成中...';
-
-	// Handle optional export to desktop (not for inpaint mode)
-	if (!isInpaintMode) {
-		var saveColorline = document.getElementById('save_colorline').checked;
-		var savePromptMap = document.getElementById('save_prompt_map').checked;
-		if (saveColorline || savePromptMap) {
-			sketchup.do_ai_generate(JSON.stringify({
-				saveColorline: saveColorline,
-				savePromptMap: savePromptMap,
-				exportOnly: true
-			}));
-		}
-	}
 
 	// === 判断生图模式 ===
 	var isAdvancedMode = !isInpaintMode
@@ -1087,6 +1056,9 @@ function onGenerateResult(base64, mimeType) {
 	stopMarchingAnts();
 	var selCanvas = document.getElementById('selection_canvas');
 	selCanvas.getContext('2d').clearRect(0, 0, selCanvas.width, selCanvas.height);
+
+	// Add to history
+	addToHistory(base64, resultImageData.mimeType);
 }
 
 /* Called from Ruby on error */
@@ -1604,6 +1576,57 @@ window.addEventListener('resize', function() {
 		syncCanvasSize();
 	}
 });
+
+/* ========== Image History ========== */
+function addToHistory(base64, mimeType) {
+	imageHistory.push({ base64: base64, mimeType: mimeType });
+	if (imageHistory.length > 5) imageHistory.shift();
+	currentHistoryIndex = imageHistory.length - 1;
+	renderHistory();
+}
+
+function renderHistory() {
+	var bar = document.getElementById('history_bar');
+	var container = document.getElementById('history_items');
+	if (imageHistory.length < 2) { bar.style.display = 'none'; return; }
+	bar.style.display = 'flex';
+	container.innerHTML = '';
+	for (var i = 0; i < imageHistory.length; i++) {
+		var item = document.createElement('div');
+		item.className = 'history-item' + (i === currentHistoryIndex ? ' active' : '');
+		item.setAttribute('data-index', i);
+		item.title = '#' + (i + 1);
+		var img = document.createElement('img');
+		img.src = 'data:' + imageHistory[i].mimeType + ';base64,' + imageHistory[i].base64;
+		item.appendChild(img);
+		var label = document.createElement('span');
+		label.className = 'history-label';
+		label.textContent = i + 1;
+		item.appendChild(label);
+		item.onclick = (function(idx) { return function() { switchToHistory(idx); }; })(i);
+		container.appendChild(item);
+	}
+}
+
+function switchToHistory(index) {
+	if (index < 0 || index >= imageHistory.length || index === currentHistoryIndex) return;
+	currentHistoryIndex = index;
+	var data = imageHistory[index];
+	resultImageData = { base64: data.base64, mimeType: data.mimeType };
+	document.getElementById('result_img').src = 'data:' + data.mimeType + ';base64,' + data.base64;
+	document.getElementById('result_loading').style.display = 'none';
+	document.getElementById('result_image').style.display = 'flex';
+	document.getElementById('btn_upload_result').style.display = 'inline-flex';
+	document.getElementById('btn_download').style.display = 'inline-flex';
+	// Clear inpaint selection when switching
+	hasInpaintSelection = false;
+	rectSelection = null;
+	lassoPoints = [];
+	stopMarchingAnts();
+	var selCanvas = document.getElementById('selection_canvas');
+	selCanvas.getContext('2d').clearRect(0, 0, selCanvas.width, selCanvas.height);
+	renderHistory();
+}
 </script>
 </body>
 </html>
