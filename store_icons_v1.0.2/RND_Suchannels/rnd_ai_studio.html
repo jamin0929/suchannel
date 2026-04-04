@@ -97,6 +97,44 @@
 				</div>
 			</div>
 
+			<!-- 局部重绘 -->
+			<div class="section">
+				<div class="section-toggle" onclick="toggleInpaintMode()">
+					<span id="inpaint_arrow">&#9654;</span> 局部重绘
+				</div>
+				<div id="inpaint_section" style="display:none;">
+					<div class="inpaint-tools">
+						<button class="inpaint-tool" id="tool_rect" onclick="setInpaintTool('rect')" title="矩形选区">
+							<span class="tool-icon">&#9633;</span> 矩形
+						</button>
+						<button class="inpaint-tool" id="tool_lasso" onclick="setInpaintTool('lasso')" title="多边形选区">
+							<span class="tool-icon">&#9651;</span> 多边形
+						</button>
+						<button class="btn-text inpaint-clear" id="btn_clear_selection" onclick="clearInpaintSelection()">清除选区</button>
+					</div>
+					<div class="inpaint-hint" id="inpaint_hint">在右侧生成结果图上拖拽选择重绘区域</div>
+					<div class="section-header" style="margin-top:10px;">
+						<span class="section-title" style="font-size:12px;">重绘提示词</span>
+						<span class="char-count" id="inpaint_char_count">0/500</span>
+					</div>
+					<textarea id="inpaint_prompt" placeholder="描述重绘区域想要的效果..." maxlength="500" oninput="updateInpaintCharCount()"></textarea>
+					<div class="section-header" style="margin-top:10px;">
+						<span class="section-title" style="font-size:12px;">参考图</span>
+						<button class="btn-text" id="btn_clear_inpaint_ref" onclick="clearInpaintRef()" style="display:none;">清除</button>
+					</div>
+					<div class="style-ref-zone small" id="inpaint_ref_zone" onclick="onInpaintRefClick()">
+						<div class="upload-placeholder" id="inpaint_ref_placeholder">
+							<div class="upload-icon">+</div>
+							<div class="upload-hint">上传参考图</div>
+						</div>
+						<div class="upload-preview" id="inpaint_ref_preview" style="display:none;">
+							<img id="inpaint_ref_img" src="" alt="inpaint ref" />
+						</div>
+					</div>
+					<input type="file" id="file_inpaint_ref" accept="image/*" style="display:none;" onchange="onInpaintRefSelected(this)" />
+				</div>
+			</div>
+
 			<!-- 生成设置（折叠） -->
 			<div class="section">
 				<div class="section-toggle" onclick="toggleGenSettings()">
@@ -104,26 +142,14 @@
 				</div>
 				<div id="gen_settings_section" style="display:none;">
 					<div class="field-row" style="margin-top:8px;">
-						<span class="field-label">画幅比例</span>
-						<select id="aspect_ratio" onchange="onAspectChange()">
-							<option value="auto" selected>跟随原图</option>
-							<option value="1:1">1:1 正方形</option>
-							<option value="4:3">4:3 标准屏</option>
-							<option value="3:4">3:4 竖版</option>
-							<option value="16:9">16:9 宽屏</option>
-							<option value="9:16">9:16 竖屏</option>
-						</select>
-					</div>
-					<div class="field-row">
 						<span class="field-label">图片尺寸</span>
 						<select id="image_size" onchange="onSizeChange()">
-							<option value="1024">1K (1024px)</option>
-							<option value="2048" selected>2K (2048px)</option>
-							<option value="3072">3K (3072px)</option>
-							<option value="4096">4K (4096px)</option>
+							<option value="512">512px</option>
+							<option value="1K">1K (1024px)</option>
+							<option value="2K" selected>2K (2048px)</option>
+							<option value="4K">4K (4096px)</option>
 						</select>
 					</div>
-					<div class="size-hint">长边像素，短边按比例计算</div>
 					<div class="field-row">
 						<span class="field-label">光影感字数</span>
 						<input type="range" id="visual_word_limit" min="10" max="200" value="60" oninput="onVisualWordLimitChange(this.value)">
@@ -161,6 +187,9 @@
 			<div class="right-toolbar">
 				<span class="right-title">生成结果</span>
 				<div class="right-actions">
+					<button class="btn-icon" id="btn_undo_inpaint" onclick="undoInpaint()" title="回退到重绘前" style="display:none;">
+						&#8630; 回退
+					</button>
 					<button class="btn-icon" id="btn_upload_result" onclick="uploadResultToMain()" title="上传到SU截图区域" style="display:none;">
 						&#8682; 上传
 					</button>
@@ -220,10 +249,21 @@
 					<div class="loading-text">正在生成中...</div>
 				</div>
 				<div class="result-image" id="result_image" style="display:none;">
-					<img id="result_img" src="" alt="generated" />
+					<div class="result-image-wrapper" id="result_image_wrapper">
+						<img id="result_img" src="" alt="generated" />
+						<canvas id="selection_canvas"></canvas>
+					</div>
 				</div>
 			</div>
 
+		</div>
+
+		<!-- 右键菜单 -->
+		<div class="context-menu" id="context_menu" style="display:none;">
+			<div class="context-item" onclick="startInpaintFromMenu('rect')">&#9633; 矩形选区</div>
+			<div class="context-item" onclick="startInpaintFromMenu('lasso')">&#9651; 多边形选区</div>
+			<div class="context-separator"></div>
+			<div class="context-item" onclick="clearInpaintSelection()">&#10005; 清除选区</div>
 		</div>
 	</div>
 
@@ -236,12 +276,24 @@ var currentTab = 'su';      // 'su' | 'local'
 var tagData = [];           // [ { name, color, prompt, refImage } ]
 var visualPrompt = '';      // 视觉标签（光照/氛围/质感）
 var pendingTagRefIndex = -1;
+var inpaintRefData = null;  // { base64, mimeType, ... }
+var inpaintTool = null;     // null | 'rect' | 'lasso'
+var hasInpaintSelection = false;
+var isDrawing = false;
+var drawStartX = 0, drawStartY = 0;
+var rectSelection = null;   // { x, y, w, h }
+var lassoPoints = [];        // [ {x, y}, ... ]
+var marchingAntsOffset = 0;
+var marchingAntsAnimId = null;
+var isPolygonBuilding = false;
+var prevResultImageData = null;
 var settings = {
 	authType: 'apikey',
 	apiKey: '',
 	oauthToken: '',
 	model: 'gemini-3.1-flash-image-preview',
-	visualWordLimit: 60
+	visualWordLimit: 60,
+	imageSize: '2K'
 };
 
 /* ========== Tab Switching ========== */
@@ -699,15 +751,9 @@ function toggleExportOptions() {
 	}
 }
 
-function onAspectChange() {
-	var sel = document.getElementById('aspect_ratio');
-	document.getElementById('aspect_label').textContent = sel.options[sel.selectedIndex].text;
-}
-
 function onSizeChange() {
-	var sel = document.getElementById('image_size');
-	var map = { '1024': '1K', '2048': '2K', '3072': '3K', '4096': '4K' };
-	document.getElementById('size_label').textContent = map[sel.value] || sel.value;
+	settings.imageSize = document.getElementById('image_size').value;
+	sketchup.save_ai_settings(JSON.stringify(settings));
 }
 
 /* ========== Settings ========== */
@@ -734,6 +780,7 @@ function saveSettings() {
 	settings.oauthToken = document.getElementById('oauth_token_input').value;
 	settings.model = document.getElementById('model_select').value;
 	settings.visualWordLimit = parseInt(document.getElementById('visual_word_limit').value) || 60;
+	settings.imageSize = document.getElementById('image_size').value;
 	sketchup.save_ai_settings(JSON.stringify(settings));
 	toggleSettings();
 }
@@ -746,12 +793,14 @@ function loadSettings(json) {
 		if (s.oauthToken) settings.oauthToken = s.oauthToken;
 		if (s.model) settings.model = s.model;
 		if (s.visualWordLimit) settings.visualWordLimit = s.visualWordLimit;
+		if (s.imageSize) settings.imageSize = s.imageSize;
 		document.getElementById('auth_type').value = settings.authType;
 		document.getElementById('api_key_input').value = settings.apiKey;
 		document.getElementById('oauth_token_input').value = settings.oauthToken;
 		document.getElementById('model_select').value = settings.model;
 		document.getElementById('visual_word_limit').value = settings.visualWordLimit;
 		document.getElementById('visual_word_limit_val').textContent = settings.visualWordLimit + '字';
+		document.getElementById('image_size').value = settings.imageSize;
 		onAuthTypeChange();
 	} catch(e) {}
 }
@@ -759,7 +808,14 @@ function loadSettings(json) {
 /* ========== Generate ========== */
 function doGenerate() {
 	var userPrompt = document.getElementById('prompt_text').value.trim();
-	if (!mainImageData) {
+	var isInpaintMode = document.getElementById('inpaint_section').style.display !== 'none'
+		&& hasInpaintSelection;
+	if (isInpaintMode) {
+		if (!resultImageData) {
+			alert('请先生成一张图片');
+			return;
+		}
+	} else if (!mainImageData) {
 		alert('请先上传SU截图');
 		return;
 	}
@@ -775,19 +831,22 @@ function doGenerate() {
 	document.getElementById('btn_generate').disabled = true;
 	document.getElementById('btn_generate').innerHTML = '<span class="spinner-small"></span> 生成中...';
 
-	// Handle optional export to desktop
-	var saveColorline = document.getElementById('save_colorline').checked;
-	var savePromptMap = document.getElementById('save_prompt_map').checked;
-	if (saveColorline || savePromptMap) {
-		sketchup.do_ai_generate(JSON.stringify({
-			saveColorline: saveColorline,
-			savePromptMap: savePromptMap,
-			exportOnly: true
-		}));
+	// Handle optional export to desktop (not for inpaint mode)
+	if (!isInpaintMode) {
+		var saveColorline = document.getElementById('save_colorline').checked;
+		var savePromptMap = document.getElementById('save_prompt_map').checked;
+		if (saveColorline || savePromptMap) {
+			sketchup.do_ai_generate(JSON.stringify({
+				saveColorline: saveColorline,
+				savePromptMap: savePromptMap,
+				exportOnly: true
+			}));
+		}
 	}
 
-	// === 判断是否为深化生图模式 ===
-	var isAdvancedMode = document.getElementById('advanced_section').style.display !== 'none'
+	// === 判断生图模式 ===
+	var isAdvancedMode = !isInpaintMode
+		&& document.getElementById('advanced_section').style.display !== 'none'
 		&& (userPrompt || advRefData);
 
 	// === Build API request parts ===
@@ -796,7 +855,43 @@ function doGenerate() {
 	var hasMainImage = false;
 	var advRefIdx = 0;
 
-	// 图1：SU截图（ColorLine 通道图）— 两种模式都需要
+	if (isInpaintMode) {
+		// ===== 局部重绘模式：结果图 + mask + 参考图(可选) + 提示词 =====
+		imageIndex++;
+		parts.push({
+			inline_data: { mime_type: resultImageData.mimeType, data: resultImageData.base64 }
+		});
+		var maskBase64 = generateMaskBase64();
+		imageIndex++;
+		parts.push({
+			inline_data: { mime_type: 'image/png', data: maskBase64 }
+		});
+		var inpaintRefIdx = 0;
+		if (inpaintRefData) {
+			imageIndex++;
+			inpaintRefIdx = imageIndex;
+			parts.push({
+				inline_data: { mime_type: inpaintRefData.mimeType, data: inpaintRefData.base64 }
+			});
+		}
+		var ipLines = [];
+		ipLines.push('图1是要编辑的原图，图2是蒙版（白色区域为需要重绘的部分，黑色区域保持不变）。');
+		ipLines.push('请只修改白色蒙版标记的区域内容，黑色区域必须保持完全不变。');
+		ipLines.push('严格保持原图的画面比例和整体构图。');
+		var inpaintPromptText = document.getElementById('inpaint_prompt').value.trim();
+		if (inpaintPromptText) {
+			ipLines.push('');
+			ipLines.push('重绘要求：' + inpaintPromptText);
+		}
+		if (inpaintRefIdx) {
+			ipLines.push('');
+			ipLines.push('图' + inpaintRefIdx + '为重绘效果参考。');
+		}
+		parts.push({ text: ipLines.join('\n') });
+
+	} else {
+
+	// 图1：SU截图（ColorLine 通道图）— 标准/深化模式都需要
 	if (mainImageData) {
 		imageIndex++;
 		hasMainImage = true;
@@ -882,6 +977,14 @@ function doGenerate() {
 
 		parts.push({ text: promptLines.join('\n') });
 	}
+	} // end non-inpaint mode
+
+	// Save previous result for inpaint undo
+	if (isInpaintMode && resultImageData) {
+		prevResultImageData = { base64: resultImageData.base64, mimeType: resultImageData.mimeType };
+	} else {
+		prevResultImageData = null;
+	}
 
 	// === Call Gemini API ===
 	var apiUrl = 'https://generativelanguage.googleapis.com/v1alpha/models/' +
@@ -895,7 +998,10 @@ function doGenerate() {
 	var requestBody = {
 		contents: [{ parts: parts }],
 		generationConfig: {
-			responseModalities: ['Text', 'Image']
+			responseModalities: ['Text', 'Image'],
+			imageConfig: {
+				imageSize: settings.imageSize || '2K'
+			}
 		}
 	};
 
@@ -970,10 +1076,33 @@ function onGenerateResult(base64, mimeType) {
 	document.getElementById('btn_download').style.display = 'inline-flex';
 
 	resetGenerateButton();
+
+	// Show/hide inpaint undo button
+	document.getElementById('btn_undo_inpaint').style.display = prevResultImageData ? 'inline-flex' : 'none';
+
+	// Clear inpaint selection after new result
+	hasInpaintSelection = false;
+	rectSelection = null;
+	lassoPoints = [];
+	stopMarchingAnts();
+	var selCanvas = document.getElementById('selection_canvas');
+	selCanvas.getContext('2d').clearRect(0, 0, selCanvas.width, selCanvas.height);
 }
 
 /* Called from Ruby on error */
 function onGenerateError(message) {
+	// If inpaint failed, restore previous result automatically
+	if (prevResultImageData) {
+		resultImageData = prevResultImageData;
+		prevResultImageData = null;
+		document.getElementById('result_loading').style.display = 'none';
+		document.getElementById('result_image').style.display = 'flex';
+		document.getElementById('result_img').src = 'data:' + resultImageData.mimeType + ';base64,' + resultImageData.base64;
+		document.getElementById('btn_undo_inpaint').style.display = 'none';
+		resetGenerateButton();
+		alert('局部重绘失败: ' + message);
+		return;
+	}
 	document.getElementById('result_loading').style.display = 'none';
 	document.getElementById('result_empty').style.display = 'flex';
 	document.getElementById('result_empty').querySelector('.result-empty-text').textContent = '生成失败';
@@ -1056,6 +1185,423 @@ mainZone.addEventListener('drop', function(e) {
 		loadFileAsBase64(e.dataTransfer.files[0], function(data) {
 			setMainImage(data);
 		});
+	}
+});
+
+/* ========== Inpaint: Section Toggle ========== */
+function toggleInpaintMode() {
+	var section = document.getElementById('inpaint_section');
+	var arrow = document.getElementById('inpaint_arrow');
+	if (section.style.display === 'none') {
+		section.style.display = 'block';
+		arrow.innerHTML = '&#9660;';
+	} else {
+		section.style.display = 'none';
+		arrow.innerHTML = '&#9654;';
+		deactivateInpaintTool();
+	}
+}
+
+/* ========== Inpaint: Tool Selection ========== */
+function setInpaintTool(tool) {
+	if (!resultImageData) {
+		document.getElementById('inpaint_hint').textContent = '请先生成一张图片';
+		return;
+	}
+	if (inpaintTool === tool) {
+		deactivateInpaintTool();
+		return;
+	}
+	isPolygonBuilding = false;
+	inpaintTool = tool;
+	document.getElementById('tool_rect').classList.toggle('active', tool === 'rect');
+	document.getElementById('tool_lasso').classList.toggle('active', tool === 'lasso');
+	document.getElementById('inpaint_hint').textContent =
+		tool === 'rect' ? '在右侧图片上拖拽矩形区域' : '单击添加顶点，双击或点击起点闭合';
+	var canvas = document.getElementById('selection_canvas');
+	canvas.classList.add('active');
+	syncCanvasSize();
+}
+
+function deactivateInpaintTool() {
+	inpaintTool = null;
+	isPolygonBuilding = false;
+	document.getElementById('tool_rect').classList.remove('active');
+	document.getElementById('tool_lasso').classList.remove('active');
+	document.getElementById('inpaint_hint').textContent = '在右侧生成结果图上选择重绘区域';
+	var canvas = document.getElementById('selection_canvas');
+	canvas.classList.remove('active');
+}
+
+function clearInpaintSelection() {
+	deactivateInpaintTool();
+	stopMarchingAnts();
+	hasInpaintSelection = false;
+	rectSelection = null;
+	lassoPoints = [];
+	var canvas = document.getElementById('selection_canvas');
+	var ctx = canvas.getContext('2d');
+	ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+
+function syncCanvasSize() {
+	var img = document.getElementById('result_img');
+	var canvas = document.getElementById('selection_canvas');
+	if (img.clientWidth && img.clientHeight) {
+		canvas.width = img.clientWidth;
+		canvas.height = img.clientHeight;
+		canvas.style.width = img.clientWidth + 'px';
+		canvas.style.height = img.clientHeight + 'px';
+	}
+}
+
+function startInpaintFromMenu(tool) {
+	var section = document.getElementById('inpaint_section');
+	if (section.style.display === 'none') {
+		toggleInpaintMode();
+	}
+	setInpaintTool(tool);
+	hideContextMenu();
+}
+
+/* ========== Inpaint: Char Count ========== */
+function updateInpaintCharCount() {
+	var text = document.getElementById('inpaint_prompt').value;
+	document.getElementById('inpaint_char_count').textContent = text.length + '/500';
+}
+
+/* ========== Inpaint: Reference Image ========== */
+function onInpaintRefClick() {
+	if (inpaintRefData) return;
+	document.getElementById('file_inpaint_ref').click();
+}
+
+function onInpaintRefSelected(input) {
+	if (!input.files || !input.files[0]) return;
+	loadFileAsBase64(input.files[0], function(data) {
+		inpaintRefData = data;
+		document.getElementById('inpaint_ref_img').src = 'data:' + data.mimeType + ';base64,' + data.base64;
+		document.getElementById('inpaint_ref_placeholder').style.display = 'none';
+		document.getElementById('inpaint_ref_preview').style.display = 'block';
+		document.getElementById('btn_clear_inpaint_ref').style.display = 'inline';
+	});
+	input.value = '';
+}
+
+function clearInpaintRef() {
+	inpaintRefData = null;
+	document.getElementById('inpaint_ref_img').src = '';
+	document.getElementById('inpaint_ref_preview').style.display = 'none';
+	document.getElementById('inpaint_ref_placeholder').style.display = 'flex';
+	document.getElementById('btn_clear_inpaint_ref').style.display = 'none';
+}
+
+/* ========== Context Menu ========== */
+function showContextMenu(e) {
+	e.preventDefault();
+	if (document.getElementById('result_image').style.display === 'none') return;
+	var menu = document.getElementById('context_menu');
+	menu.style.display = 'block';
+	menu.style.left = e.clientX + 'px';
+	menu.style.top = e.clientY + 'px';
+	setTimeout(function() {
+		var rect = menu.getBoundingClientRect();
+		if (rect.right > window.innerWidth) menu.style.left = (e.clientX - rect.width) + 'px';
+		if (rect.bottom > window.innerHeight) menu.style.top = (e.clientY - rect.height) + 'px';
+	}, 0);
+}
+
+function hideContextMenu() {
+	document.getElementById('context_menu').style.display = 'none';
+}
+
+document.getElementById('result_area').addEventListener('contextmenu', showContextMenu);
+document.addEventListener('click', function(e) {
+	if (!e.target.closest('.context-menu')) hideContextMenu();
+});
+
+/* ========== Inpaint: Canvas Drawing ========== */
+(function() {
+	var canvas = document.getElementById('selection_canvas');
+	var ctx = canvas.getContext('2d');
+
+	/* --- Rect: drag events --- */
+	canvas.addEventListener('mousedown', function(e) {
+		if (inpaintTool !== 'rect') return;
+		stopMarchingAnts();
+		isDrawing = true;
+		var r = canvas.getBoundingClientRect();
+		drawStartX = e.clientX - r.left;
+		drawStartY = e.clientY - r.top;
+	});
+
+	canvas.addEventListener('mousemove', function(e) {
+		if (!inpaintTool) return;
+		var r = canvas.getBoundingClientRect();
+		var cx = e.clientX - r.left;
+		var cy = e.clientY - r.top;
+
+		if (inpaintTool === 'rect' && isDrawing) {
+			ctx.clearRect(0, 0, canvas.width, canvas.height);
+			var x = Math.min(drawStartX, cx);
+			var y = Math.min(drawStartY, cy);
+			var w = Math.abs(cx - drawStartX);
+			var h = Math.abs(cy - drawStartY);
+			ctx.fillStyle = 'rgba(59,130,246,0.15)';
+			ctx.fillRect(x, y, w, h);
+			ctx.strokeStyle = '#fff';
+			ctx.lineWidth = 2;
+			ctx.setLineDash([6, 4]);
+			ctx.strokeRect(x, y, w, h);
+			ctx.setLineDash([]);
+		} else if (inpaintTool === 'lasso' && isPolygonBuilding && lassoPoints.length > 0) {
+			drawPolygonPreview(ctx, canvas, cx, cy);
+		}
+	});
+
+	canvas.addEventListener('mouseup', function(e) {
+		if (inpaintTool !== 'rect' || !isDrawing) return;
+		isDrawing = false;
+		var r = canvas.getBoundingClientRect();
+		var cx = e.clientX - r.left;
+		var cy = e.clientY - r.top;
+		var x = Math.min(drawStartX, cx);
+		var y = Math.min(drawStartY, cy);
+		var w = Math.abs(cx - drawStartX);
+		var h = Math.abs(cy - drawStartY);
+		if (w < 5 || h < 5) return;
+		rectSelection = { x: x, y: y, w: w, h: h };
+		lassoPoints = [];
+		hasInpaintSelection = true;
+		startMarchingAnts();
+	});
+
+	/* --- Polygon: click events --- */
+	canvas.addEventListener('click', function(e) {
+		if (inpaintTool !== 'lasso') return;
+		var r = canvas.getBoundingClientRect();
+		var cx = e.clientX - r.left;
+		var cy = e.clientY - r.top;
+
+		if (!isPolygonBuilding) {
+			stopMarchingAnts();
+			isPolygonBuilding = true;
+			lassoPoints = [{ x: cx, y: cy }];
+			rectSelection = null;
+			hasInpaintSelection = false;
+		} else {
+			// Close if clicking near first point
+			var first = lassoPoints[0];
+			var dist = Math.sqrt(Math.pow(cx - first.x, 2) + Math.pow(cy - first.y, 2));
+			if (lassoPoints.length >= 3 && dist < 15) {
+				closePolygon();
+				return;
+			}
+			lassoPoints.push({ x: cx, y: cy });
+		}
+	});
+
+	canvas.addEventListener('dblclick', function(e) {
+		if (inpaintTool !== 'lasso' || !isPolygonBuilding) return;
+		// Remove duplicate point added by the second click of dblclick
+		if (lassoPoints.length > 3) lassoPoints.pop();
+		if (lassoPoints.length >= 3) {
+			closePolygon();
+		}
+	});
+})();
+
+function closePolygon() {
+	isPolygonBuilding = false;
+	rectSelection = null;
+	hasInpaintSelection = true;
+	startMarchingAnts();
+}
+
+function drawPolygonPreview(ctx, canvas, cursorX, cursorY) {
+	ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+	// Filled area preview
+	ctx.beginPath();
+	ctx.moveTo(lassoPoints[0].x, lassoPoints[0].y);
+	for (var i = 1; i < lassoPoints.length; i++) {
+		ctx.lineTo(lassoPoints[i].x, lassoPoints[i].y);
+	}
+	ctx.lineTo(cursorX, cursorY);
+	ctx.closePath();
+	ctx.fillStyle = 'rgba(59,130,246,0.15)';
+	ctx.fill();
+
+	// Confirmed edges
+	ctx.beginPath();
+	ctx.moveTo(lassoPoints[0].x, lassoPoints[0].y);
+	for (var i = 1; i < lassoPoints.length; i++) {
+		ctx.lineTo(lassoPoints[i].x, lassoPoints[i].y);
+	}
+	ctx.strokeStyle = '#fff';
+	ctx.lineWidth = 2;
+	ctx.setLineDash([6, 4]);
+	ctx.stroke();
+	ctx.setLineDash([]);
+
+	// Preview line: last point → cursor
+	ctx.beginPath();
+	ctx.moveTo(lassoPoints[lassoPoints.length - 1].x, lassoPoints[lassoPoints.length - 1].y);
+	ctx.lineTo(cursorX, cursorY);
+	ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+	ctx.lineWidth = 1;
+	ctx.setLineDash([4, 4]);
+	ctx.stroke();
+	ctx.setLineDash([]);
+
+	// Closing line preview: cursor → first point
+	ctx.beginPath();
+	ctx.moveTo(cursorX, cursorY);
+	ctx.lineTo(lassoPoints[0].x, lassoPoints[0].y);
+	ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+	ctx.lineWidth = 1;
+	ctx.setLineDash([4, 4]);
+	ctx.stroke();
+	ctx.setLineDash([]);
+
+	// Vertex dots
+	for (var i = 0; i < lassoPoints.length; i++) {
+		ctx.beginPath();
+		var isFirst = (i === 0);
+		ctx.arc(lassoPoints[i].x, lassoPoints[i].y, isFirst ? 5 : 3, 0, Math.PI * 2);
+		ctx.fillStyle = isFirst ? '#ff4444' : '#fff';
+		ctx.fill();
+		ctx.strokeStyle = '#000';
+		ctx.lineWidth = 1;
+		ctx.stroke();
+	}
+}
+
+/* ========== Inpaint: Marching Ants Animation ========== */
+function startMarchingAnts() {
+	stopMarchingAnts();
+	marchingAntsOffset = 0;
+	(function animate() {
+		marchingAntsOffset = (marchingAntsOffset + 1) % 16;
+		drawSelectionAnts();
+		marchingAntsAnimId = requestAnimationFrame(animate);
+	})();
+}
+
+function stopMarchingAnts() {
+	if (marchingAntsAnimId) {
+		cancelAnimationFrame(marchingAntsAnimId);
+		marchingAntsAnimId = null;
+	}
+}
+
+function drawSelectionAnts() {
+	var canvas = document.getElementById('selection_canvas');
+	var ctx = canvas.getContext('2d');
+	ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+	if (rectSelection) {
+		var s = rectSelection;
+		ctx.fillStyle = 'rgba(59,130,246,0.15)';
+		ctx.fillRect(s.x, s.y, s.w, s.h);
+		ctx.strokeStyle = '#fff';
+		ctx.lineWidth = 2;
+		ctx.setLineDash([6, 4]);
+		ctx.lineDashOffset = -marchingAntsOffset;
+		ctx.strokeRect(s.x, s.y, s.w, s.h);
+		ctx.strokeStyle = '#000';
+		ctx.lineDashOffset = -(marchingAntsOffset + 5);
+		ctx.strokeRect(s.x, s.y, s.w, s.h);
+	} else if (lassoPoints.length > 2) {
+		ctx.beginPath();
+		ctx.moveTo(lassoPoints[0].x, lassoPoints[0].y);
+		for (var i = 1; i < lassoPoints.length; i++) {
+			ctx.lineTo(lassoPoints[i].x, lassoPoints[i].y);
+		}
+		ctx.closePath();
+		ctx.fillStyle = 'rgba(59,130,246,0.15)';
+		ctx.fill();
+		ctx.strokeStyle = '#fff';
+		ctx.lineWidth = 2;
+		ctx.setLineDash([6, 4]);
+		ctx.lineDashOffset = -marchingAntsOffset;
+		ctx.stroke();
+		ctx.beginPath();
+		ctx.moveTo(lassoPoints[0].x, lassoPoints[0].y);
+		for (var i = 1; i < lassoPoints.length; i++) {
+			ctx.lineTo(lassoPoints[i].x, lassoPoints[i].y);
+		}
+		ctx.closePath();
+		ctx.strokeStyle = '#000';
+		ctx.lineDashOffset = -(marchingAntsOffset + 5);
+		ctx.stroke();
+		// Vertex dots
+		ctx.setLineDash([]);
+		ctx.lineDashOffset = 0;
+		for (var i = 0; i < lassoPoints.length; i++) {
+			ctx.beginPath();
+			ctx.arc(lassoPoints[i].x, lassoPoints[i].y, 3, 0, Math.PI * 2);
+			ctx.fillStyle = '#fff';
+			ctx.fill();
+			ctx.strokeStyle = '#000';
+			ctx.lineWidth = 1;
+			ctx.stroke();
+		}
+		return;
+	}
+	ctx.setLineDash([]);
+	ctx.lineDashOffset = 0;
+}
+
+/* ========== Inpaint: Mask Generation ========== */
+function generateMaskBase64() {
+	var canvas = document.getElementById('selection_canvas');
+	var cw = canvas.width;
+	var ch = canvas.height;
+	var maskCanvas = document.createElement('canvas');
+	maskCanvas.width = cw;
+	maskCanvas.height = ch;
+	var mctx = maskCanvas.getContext('2d');
+
+	mctx.fillStyle = '#000000';
+	mctx.fillRect(0, 0, cw, ch);
+
+	mctx.fillStyle = '#ffffff';
+	if (rectSelection) {
+		mctx.fillRect(rectSelection.x, rectSelection.y, rectSelection.w, rectSelection.h);
+	} else if (lassoPoints.length > 2) {
+		mctx.beginPath();
+		mctx.moveTo(lassoPoints[0].x, lassoPoints[0].y);
+		for (var i = 1; i < lassoPoints.length; i++) {
+			mctx.lineTo(lassoPoints[i].x, lassoPoints[i].y);
+		}
+		mctx.closePath();
+		mctx.fill();
+	}
+
+	return maskCanvas.toDataURL('image/png').split(',')[1];
+}
+
+/* ========== Inpaint: Undo ========== */
+function undoInpaint() {
+	if (!prevResultImageData) return;
+	resultImageData = prevResultImageData;
+	prevResultImageData = null;
+	document.getElementById('result_img').src = 'data:' + resultImageData.mimeType + ';base64,' + resultImageData.base64;
+	document.getElementById('btn_undo_inpaint').style.display = 'none';
+	// Clear inpaint selection
+	hasInpaintSelection = false;
+	rectSelection = null;
+	lassoPoints = [];
+	stopMarchingAnts();
+	var selCanvas = document.getElementById('selection_canvas');
+	selCanvas.getContext('2d').clearRect(0, 0, selCanvas.width, selCanvas.height);
+}
+
+/* ========== Window Resize: Sync Canvas ========== */
+window.addEventListener('resize', function() {
+	if (document.getElementById('selection_canvas').classList.contains('active')) {
+		syncCanvasSize();
 	}
 });
 </script>

@@ -685,11 +685,112 @@ select:focus, input:focus {
 	height: 100%;
 }
 
-.result-image img {
+.result-image-wrapper {
+	position: relative;
+	display: inline-block;
+	max-width: 100%;
+	max-height: 100%;
+	line-height: 0;
+}
+
+.result-image-wrapper img {
 	max-width: 100%;
 	max-height: 100%;
 	object-fit: contain;
 	border-radius: 4px;
+	display: block;
+}
+
+#selection_canvas {
+	position: absolute;
+	top: 0;
+	left: 0;
+	pointer-events: none;
+	border-radius: 4px;
+}
+
+#selection_canvas.active {
+	pointer-events: auto;
+	cursor: crosshair;
+}
+
+/* ========== Inpaint Tools ========== */
+.inpaint-tools {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-top: 8px;
+}
+
+.inpaint-tool {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 5px 12px;
+	border: 1px solid #ccc;
+	border-radius: 4px;
+	background: #fff;
+	color: #666;
+	font-size: 12px;
+	cursor: pointer;
+	transition: all 0.15s;
+}
+
+.inpaint-tool:hover {
+	border-color: #4a90d9;
+	color: #4a90d9;
+}
+
+.inpaint-tool.active {
+	border-color: #4a90d9;
+	background: #4a90d9;
+	color: #fff;
+}
+
+.inpaint-tool .tool-icon {
+	font-size: 14px;
+	line-height: 1;
+}
+
+.inpaint-clear {
+	margin-left: auto;
+}
+
+.inpaint-hint {
+	font-size: 11px;
+	color: #aaa;
+	margin-top: 6px;
+}
+
+/* ========== Context Menu ========== */
+.context-menu {
+	position: fixed;
+	background: #fff;
+	border: 1px solid #ddd;
+	border-radius: 6px;
+	box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+	padding: 4px 0;
+	z-index: 200;
+	min-width: 140px;
+}
+
+.context-item {
+	padding: 7px 16px;
+	font-size: 12px;
+	color: #444;
+	cursor: pointer;
+	transition: background 0.1s;
+}
+
+.context-item:hover {
+	background: #f0f6ff;
+	color: #4a90d9;
+}
+
+.context-separator {
+	height: 1px;
+	background: #eee;
+	margin: 4px 0;
 }
 
 /* ========== Scrollbar ========== */
